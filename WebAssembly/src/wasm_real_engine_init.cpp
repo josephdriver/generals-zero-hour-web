@@ -8661,6 +8661,7 @@ struct LlmAiTerminalSlotOutcome {
 };
 
 struct LlmAiTerminalOutcomeLatch {
+	std::string local_skirmish_outcome;
 	bool authoritative = false;
 	UnsignedInt end_frame = 0;
 	Int game_id = 0;
@@ -8761,6 +8762,11 @@ extern "C" void cnc_port_capture_llm_ai_terminal_outcomes(void)
 
 	LlmAiTerminalOutcomeLatch captured;
 	captured.authoritative = true;
+	if (game_mode == GAME_SKIRMISH && ThePlayerList != NULL) {
+		Player *local = ThePlayerList->getLocalPlayer();
+		if (local && TheVictoryConditions->hasAchievedVictory(local)) captured.local_skirmish_outcome = "won";
+		else if (local && TheVictoryConditions->hasBeenDefeated(local)) captured.local_skirmish_outcome = "defeated";
+	}
 	captured.end_frame = end_frame;
 	captured.game_id = game->getGameID();
 	captured.seed = game->getSeed();
@@ -8826,6 +8832,7 @@ extern "C" EMSCRIPTEN_KEEPALIVE const char *cnc_port_real_engine_llm_ai_assignme
 	json += ",\"endFrame\":" + std::to_string(end_frame);
 	json += ",\"outcomeAuthoritative\":";
 	json += outcome_authoritative ? "true" : "false";
+	json += ",\"localSkirmishOutcome\":\"" + g_llm_ai_terminal_outcome.local_skirmish_outcome + "\"";
 	json += ",\"gameMode\":" + std::to_string(game_mode);
 	json += ",\"frame\":"
 		+ std::to_string(TheGameLogic != NULL ? TheGameLogic->getFrame() : 0);
